@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulado — Microsoft Windows</title>
+<style>
+  :root{
+    --bg: #0a0e1f;
+    --panel: #11163099;
+    --panel-solid: #131a38;
+    --line: #2a3464;
+    --blue: #5b8def;
+    --blue-bright: #6fc3ff;
+    --lilac: #8b93d6;
+    --green: #3ddc97;
+    --red: #ff6b6b;
+    --amber: #f5c451;
+    --text: #eef1ff;
+    --muted: #9aa3c9;
+    --font-display: 'Segoe UI Semibold', 'Segoe UI', system-ui, sans-serif;
+    --font-body: 'Segoe UI', system-ui, sans-serif;
+    --font-mono: 'Consolas', 'SF Mono', monospace;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: radial-gradient(circle at 80% -10%, #1a2a66 0%, var(--bg) 45%) fixed, var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+  }
+
+  .wrap{ max-width: 880px; margin: 0 auto; }
+
+  /* ---------- Header ---------- */
+  .hero{
+    position: relative;
+    padding: 36px 32px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #0d1230 0%, #161f4a 60%, #1c2a5e 100%);
+    border: 1px solid var(--line);
+    overflow: hidden;
+    margin-bottom: 28px;
+  }
+  .hero::after{
+    content:"";
+    position:absolute; right:-60px; top:-60px;
+    width:260px; height:260px;
+    background: radial-gradient(circle, rgba(111,195,255,0.25), transparent 70%);
+  }
+  .hero .eyebrow{
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: var(--blue-bright);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .hero h1{
+    font-family: var(--font-display);
+    font-size: clamp(28px, 5vw, 40px);
+    margin: 0 0 8px;
+    line-height: 1.15;
+  }
+  .hero p{
+    color: var(--muted);
+    margin: 0;
+    font-size: 15px;
+    max-width: 560px;
+  }
+  .winlogo{
+    position:absolute; right: 28px; top: 28px;
+    width: 46px; height: 46px;
+    display:grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 4px;
+  }
+  .winlogo span{ background: var(--blue-bright); border-radius: 2px; opacity:.9;}
+
+  /* ---------- Progress / scoreboard ---------- */
+  .statusbar{
+    display:flex; gap:12px; flex-wrap:wrap;
+    margin-bottom: 24px;
+  }
+  .stat{
+    flex:1; min-width: 130px;
+    background: var(--panel-solid);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .stat .label{ font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;}
+  .stat .value{ font-size: 22px; font-family: var(--font-display); }
+  #scoreValue{ color: var(--green); }
+
+  .progress-track{
+    height: 8px; background: #1a2147; border-radius: 6px; overflow:hidden;
+    margin-bottom: 28px; border: 1px solid var(--line);
+  }
+  .progress-fill{
+    height:100%; width:0%;
+    background: linear-gradient(90deg, var(--blue), var(--blue-bright));
+    transition: width .4s ease;
+  }
+
+  /* ---------- Question cards ---------- */
+  .card{
+    background: var(--panel-solid);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 26px 26px 22px;
+    margin-bottom: 18px;
+  }
+  .card .qhead{
+    display:flex; align-items:flex-start; gap:14px; margin-bottom: 16px;
+  }
+  .qnum{
+    flex-shrink:0;
+    width: 34px; height: 34px;
+    border-radius: 9px;
+    background: #1c2a5e;
+    border: 1px solid var(--line);
+    display:flex; align-items:center; justify-content:center;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--blue-bright);
+  }
+  .qtype{
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    padding: 3px 9px;
+    border-radius: 20px;
+    display:inline-block;
+    margin-bottom: 6px;
+  }
+  .qtype.obj{ background: rgba(91,141,239,.18); color: var(--blue-bright); border: 1px solid rgba(91,141,239,.35);}
+  .qtype.disc{ background: rgba(139,147,214,.18); color: var(--lilac); border: 1px solid rgba(139,147,214,.35);}
+  .qtext{ font-size: 16.5px; line-height: 1.5; margin: 0; }
+
+  /* radio options */
+  .options{ display:flex; flex-direction:column; gap:9px; margin-left: 48px;}
+  .opt{
+    display:flex; align-items:center; gap:12px;
+    padding: 11px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    cursor:pointer;
+    background: #0e1430;
+    transition: border-color .15s, background .15s;
+  }
+  .opt:hover{ border-color: var(--blue); }
+  .opt input{ accent-color: var(--blue-bright); width:16px; height:16px; flex-shrink:0; }
+  .opt span{ font-size: 14.5px; }
+  .opt.correct{ border-color: var(--green); background: rgba(61,220,151,.08); }
+  .opt.wrong{ border-color: var(--red); background: rgba(255,107,107,.08); }
+  .opt.disabled{ cursor: default; pointer-events:none; opacity:.85; }
+
+  /* discursive textarea */
+  .disc-wrap{ margin-left: 48px; }
+  textarea.discinput{
+    width:100%;
+    min-height: 78px;
+    background: #0e1430;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 14.5px;
+    padding: 12px 14px;
+    resize: vertical;
+    outline:none;
+  }
+  textarea.discinput:focus{ border-color: var(--blue); }
+  textarea.discinput:disabled{ opacity:.8; }
+
+  .check-btn{
+    margin-top:10px;
+    background: linear-gradient(135deg, var(--blue), #4a73c9);
+    color:#fff; border:none;
+    font-family: var(--font-body); font-weight:600;
+    font-size: 13.5px;
+    padding: 9px 18px;
+    border-radius: 8px;
+    cursor:pointer;
+  }
+  .check-btn:hover{ filter: brightness(1.08); }
+  .check-btn:disabled{ opacity:.4; cursor:default; }
+
+  .feedback{
+    margin-top: 12px;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13.5px;
+    line-height:1.5;
+    display:none;
+  }
+  .feedback.show{ display:block; }
+  .feedback.ok{ background: rgba(61,220,151,.1); border:1px solid rgba(61,220,151,.4); color:#d7fff0;}
+  .feedback.partial{ background: rgba(245,196,81,.1); border:1px solid rgba(245,196,81,.4); color:#fff3d6;}
+  .feedback.bad{ background: rgba(255,107,107,.1); border:1px solid rgba(255,107,107,.4); color:#ffe3e3;}
+  .feedback b{ display:block; margin-bottom:4px; font-size:13px;}
+  .feedback .modelo{ color: var(--muted); margin-top:8px; font-style:italic; }
+
+  .badge-result{
+    margin-left: 48px;
+    margin-top: 8px;
+    font-size: 13px;
+    font-weight:600;
+    display:none;
+  }
+  .badge-result.show{ display:inline-block; }
+  .badge-result.right{ color: var(--green); }
+  .badge-result.wrong{ color: var(--red); }
+
+  /* ---------- Section divider ---------- */
+  .section-tag{
+    display:flex; align-items:center; gap:12px;
+    margin: 36px 0 16px;
+    color: var(--blue-bright);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+  .section-tag::after{ content:""; flex:1; height:1px; background: var(--line); }
+
+  /* ---------- Final result panel ---------- */
+  .final-panel{
+    display:none;
+    text-align:center;
+    padding: 40px 24px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #0d1230, #1c2a5e);
+    border: 1px solid var(--line);
+    margin-top: 10px;
+  }
+  .final-panel.show{ display:block; }
+  .final-panel .big{
+    font-family: var(--font-display);
+    font-size: 52px;
+    margin: 6px 0 4px;
+  }
+  .final-panel .sub{ color: var(--muted); font-size: 14px; margin-bottom: 22px;}
+  .final-bar-track{
+    height: 14px; max-width: 360px; margin: 0 auto 22px;
+    background:#1a2147; border-radius: 10px; overflow:hidden;
+    border:1px solid var(--line);
+  }
+  .final-bar-fill{ height:100%; width:0%; background: linear-gradient(90deg, var(--blue), var(--green)); transition: width 1s ease;}
+
+  .restart-btn{
+    background: transparent;
+    border: 1px solid var(--blue);
+    color: var(--blue-bright);
+    font-weight:600;
+    padding: 10px 22px;
+    border-radius: 9px;
+    cursor:pointer;
+    font-size: 14px;
+  }
+  .restart-btn:hover{ background: rgba(91,141,239,.12); }
+
+  .submit-all-wrap{
+    text-align:center;
+    margin-top: 28px;
+  }
+  .submit-all{
+    background: linear-gradient(135deg, var(--green), #2bb583);
+    color:#06241a; border:none;
+    font-weight: 700; font-size: 15px;
+    padding: 14px 34px;
+    border-radius: 11px;
+    cursor:pointer;
+    box-shadow: 0 8px 24px rgba(61,220,151,.18);
+  }
+  .submit-all:hover{ filter: brightness(1.05); }
+  .submit-all:disabled{ opacity:.4; cursor: default; box-shadow:none; }
+
+  .hint{
+    font-size: 11.5px; color: var(--muted); margin-left:48px; margin-top:-8px; margin-bottom:10px;
+  }
+
+  @media (max-width: 540px){
+    .options, .disc-wrap, .hint, .badge-result{ margin-left: 0; }
+    .qhead{ flex-direction: column; }
+    .hero{ padding: 26px 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <div class="winlogo"><span></span><span></span><span></span><span></span></div>
+    <div class="eyebrow">Curso Técnico em Informática</div>
+    <h1>Simulado — Microsoft Windows</h1>
+    <p>Revise histórico, arquitetura, segurança e características do Windows com questões objetivas e discursivas. Sua resposta escrita é comparada automaticamente com a resposta-modelo.</p>
+  </div>
+
+  <div class="statusbar">
+    <div class="stat">
+      <div class="label">Progresso</div>
+      <div class="value"><span id="progressCount">0</span>/<span id="totalCount">0</span></div>
+    </div>
+    <div class="stat">
+      <div class="label">Pontuação</div>
+      <div class="value" id="scoreValue">0%</div>
+    </div>
+    <div class="stat">
+      <div class="label">Acertos</div>
+      <div class="value"><span id="correctCount">0</span></div>
+    </div>
+  </div>
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+  <div id="quizContainer"></div>
+
+  <div class="submit-all-wrap">
+    <button class="submit-all" id="finishBtn">Finalizar simulado e ver resultado</button>
+  </div>
+
+  <div class="final-panel" id="finalPanel">
+    <div class="sub">Resultado final</div>
+    <div class="big" id="finalScore">0%</div>
+    <div class="sub" id="finalDetail">0 de 0 questões corretas</div>
+    <div class="final-bar-track"><div class="final-bar-fill" id="finalBarFill"></div></div>
+    <div id="finalMessage" style="margin-bottom:22px; font-size:14.5px; color:#dfe3ff;"></div>
+    <button class="restart-btn" id="restartBtn">Refazer simulado</button>
+  </div>
+
+</div>
+
+<script>
+/* =========================================================
+   BANCO DE QUESTÕES
+   tipo: "obj" (radio) ou "disc" (texto livre comparado por similaridade)
+   ========================================================= */
+const QUESTIONS = [
+  {
+    section: "Histórico",
+    type: "obj",
+    q: "Em que ano foi lançada a primeira versão do Windows (Windows 1.0)?",
+    options: ["1981", "1985", "1992", "1995"],
+    correct: 1,
+    explain: "O Windows 1.0 foi lançado em 1985, trazendo a primeira interface gráfica com janelas e ícones da Microsoft."
+  },
+  {
+    section: "Histórico",
+    type: "obj",
+    q: "Qual versão do Windows popularizou o Menu Iniciar e a Barra de Tarefas como referência de interface?",
+    options: ["Windows 3.1", "Windows 95", "Windows XP", "Windows Vista"],
+    correct: 1,
+    explain: "O Windows 95 (1995) introduziu o Menu Iniciar e a Barra de Tarefas, elementos que se tornaram referência de design até hoje."
+  },
+  {
+    section: "Histórico",
+    type: "disc",
+    q: "Descreva, em poucas palavras, como o Windows evoluiu desde sua primeira versão até as versões atuais (10/11).",
+    model: "O Windows evoluiu de uma interface gráfica simples para uma plataforma robusta baseada na arquitetura Windows NT, presente em PCs e ambientes corporativos, com integração à nuvem e à inteligência artificial.",
+    keywords: ["interface gráfica", "windows nt", "robusta", "plataforma", "corporativo", "nuvem", "inteligência artificial"]
+  },
+  {
+    section: "Arquitetura Interna",
+    type: "obj",
+    q: "Qual é o tipo de kernel utilizado pelo Windows, baseado na arquitetura Windows NT?",
+    options: ["Kernel monolítico", "Kernel híbrido", "Microkernel puro", "Kernel exokernel"],
+    correct: 1,
+    explain: "O Windows utiliza um kernel híbrido baseado na arquitetura Windows NT, responsável pelo gerenciamento de memória, processador, dispositivos e processos."
+  },
+  {
+    section: "Arquitetura Interna",
+    type: "obj",
+    q: "Qual sistema de arquivos é utilizado pelo Windows para gerenciamento de arquivos?",
+    options: ["FAT32", "ext4", "NTFS", "APFS"],
+    correct: 2,
+    explain: "O NTFS (New Technology File System) é o sistema de arquivos do Windows, com suporte a permissões, criptografia e recuperação após falhas."
+  },
+  {
+    section: "Arquitetura Interna",
+    type: "disc",
+    q: "Explique a diferença entre 'modo usuário' e 'modo kernel' no contexto da arquitetura do Windows.",
+    model: "Há uma separação clara entre modo usuário e modo kernel: o modo usuário executa os aplicativos com acesso restrito, enquanto o modo kernel tem acesso direto ao hardware e recursos do sistema. As chamadas de sistema comunicam os aplicativos ao núcleo do sistema operacional.",
+    keywords: ["modo usuário", "modo kernel", "chamadas de sistema", "acesso", "hardware", "aplicativos", "núcleo"]
+  },
+  {
+    section: "Arquitetura Interna",
+    type: "disc",
+    q: "O que são 'threads' e qual sua relação com os processos no Windows?",
+    model: "Cada processo pode possuir múltiplas threads executadas simultaneamente, permitindo que tarefas sejam realizadas em paralelo dentro do mesmo processo.",
+    keywords: ["threads", "processo", "simultaneamente", "múltiplas", "paralelo"]
+  },
+  {
+    section: "Características Principais",
+    type: "obj",
+    q: "Qual termo descreve a capacidade do Windows de gerenciar múltiplos usuários e threads simultâneas, distribuindo o tempo de processamento entre eles?",
+    options: ["Multitarefa preemptiva", "Processamento em lote", "Monoprogramação", "Execução sequencial"],
+    correct: 0,
+    explain: "A multitarefa preemptiva permite o gerenciamento de múltiplos usuários e threads simultâneas, com o sistema decidindo quando interromper uma tarefa para executar outra."
+  },
+  {
+    section: "Características Principais",
+    type: "disc",
+    q: "Cite três recursos de segurança nativos do Windows mencionados no estudo.",
+    model: "Windows Defender, Firewall, BitLocker e Controle de Conta de Usuário (UAC) são os principais recursos de segurança nativos do Windows.",
+    keywords: ["windows defender", "firewall", "bitlocker", "uac", "controle de conta de usuário"]
+  },
+  {
+    section: "Evolução da Segurança",
+    type: "obj",
+    q: "Qual recurso de segurança foi introduzido no Windows Vista, exigindo confirmação do usuário antes de alterações críticas no sistema?",
+    options: ["BitLocker", "Secure Boot", "UAC (Controle de Conta de Usuário)", "TPM 2.0"],
+    correct: 2,
+    explain: "O UAC (User Account Control) foi introduzido no Windows Vista para exigir confirmação antes de alterações críticas no sistema."
+  },
+  {
+    section: "Evolução da Segurança",
+    type: "obj",
+    q: "Quais requisitos de segurança de hardware são exigidos para a instalação do Windows 11?",
+    options: ["NTFS e UAC", "Firewall e Defender", "TPM 2.0 e Secure Boot", "BitLocker e VPN"],
+    correct: 2,
+    explain: "O Windows 11 exige TPM 2.0 (módulo de plataforma confiável) e Secure Boot como requisitos de segurança de hardware."
+  },
+  {
+    section: "Evolução da Segurança",
+    type: "disc",
+    q: "Qual melhoria de segurança foi trazida pelo Windows XP SP2?",
+    model: "O Windows XP SP2 trouxe um firewall mais eficiente e mecanismos para reduzir vulnerabilidades do sistema.",
+    keywords: ["firewall", "eficiente", "vulnerabilidades", "reduzir", "mecanismos"]
+  },
+  {
+    section: "Evolução da Segurança",
+    type: "disc",
+    q: "Além dos recursos internos do sistema, quais boas práticas o usuário deve adotar para complementar a proteção do Windows?",
+    model: "Boas práticas como usar senhas fortes, manter o sistema atualizado e ter cuidado com links suspeitos são essenciais para complementar a proteção interna do sistema.",
+    keywords: ["senhas fortes", "sistema atualizado", "links suspeitos", "cuidado", "boas práticas"]
+  },
+  {
+    section: "Comparação com Outros Sistemas",
+    type: "obj",
+    q: "Em comparação ao Linux, qual é uma vantagem destacada do Windows?",
+    options: [
+      "Código-fonte aberto e gratuito",
+      "Maior facilidade de uso e compatibilidade com softwares comerciais e jogos",
+      "Menor consumo de recursos de hardware",
+      "Maior personalização do kernel"
+    ],
+    correct: 1,
+    explain: "O Windows oferece maior facilidade de uso e compatibilidade com softwares comerciais e jogos, enquanto o Linux se destaca pelo código aberto, flexibilidade e custos reduzidos."
+  },
+  {
+    section: "Comparação com Outros Sistemas",
+    type: "obj",
+    q: "No ambiente corporativo, quais ferramentas dão ao Windows liderança em integração empresarial?",
+    options: [
+      "Homebrew e Terminal",
+      "Active Directory, Microsoft 365 e ferramentas empresariais globais",
+      "Xcode e Time Machine",
+      "Snap Store e GNOME"
+    ],
+    correct: 1,
+    explain: "O Windows lidera o ambiente corporativo com integração a Active Directory, Microsoft 365 e diversas ferramentas empresariais globais."
+  },
+  {
+    section: "Comparação com Outros Sistemas",
+    type: "disc",
+    q: "Qual é o diferencial do macOS em relação ao Windows, segundo a comparação apresentada?",
+    model: "O macOS se destaca pela integração otimizada entre hardware e software da Apple, enquanto o Windows possui maior diversidade de hardware compatível.",
+    keywords: ["integração", "hardware", "software", "apple", "otimizada"]
+  },
+  {
+    section: "Vantagens e Desvantagens",
+    type: "obj",
+    q: "Qual das alternativas representa uma DESVANTAGEM do Windows?",
+    options: [
+      "Interface intuitiva e fácil aprendizado",
+      "Ferramentas avançadas de administração e virtualização",
+      "Alvo frequente de ataques cibernéticos por sua popularidade",
+      "Enorme compatibilidade com softwares comerciais"
+    ],
+    correct: 2,
+    explain: "Por ser o sistema mais utilizado no mundo, o Windows é alvo frequente de ataques cibernéticos, uma desvantagem direta de sua popularidade."
+  },
+  {
+    section: "Vantagens e Desvantagens",
+    type: "disc",
+    q: "Cite uma desvantagem relacionada às atualizações do Windows.",
+    model: "Atualizações do Windows podem causar incompatibilidades temporárias com drivers ou programas antigos, além do custo de licenciamento das versões oficiais.",
+    keywords: ["incompatibilidades", "atualizações", "drivers", "programas antigos", "licenciamento", "custo"]
+  },
+  {
+    section: "Processo de Instalação",
+    type: "obj",
+    q: "Qual é a primeira etapa do processo de instalação do Windows descrito no material?",
+    options: ["Inserir chave e particionar", "Criar USB inicializável", "Configurar usuário e atualizações", "Iniciar pelo USB"],
+    correct: 1,
+    explain: "A primeira etapa é criar um USB inicializável, seguida por iniciar pelo USB, inserir a chave e particionar o disco, e por fim configurar usuário e atualizações."
+  },
+  {
+    section: "Processo de Instalação",
+    type: "disc",
+    q: "O processo de instalação do Windows muda significativamente em máquinas virtuais?",
+    model: "Não, em máquinas virtuais o procedimento é praticamente o mesmo, alterando apenas a configuração do ambiente virtualizado.",
+    keywords: ["praticamente o mesmo", "máquinas virtuais", "configuração", "ambiente virtualizado"]
+  },
+  {
+    section: "Aplicações e Perspectivas",
+    type: "obj",
+    q: "Em quais ambientes o Windows está presente, segundo o material?",
+    options: [
+      "Apenas em residências",
+      "Apenas em servidores corporativos",
+      "Residências, empresas, educação, desenvolvimento e terminais industriais",
+      "Apenas em dispositivos móveis"
+    ],
+    correct: 2,
+    explain: "O Windows está presente em residências, empresas, educação, desenvolvimento (Visual Studio, WSL) e terminais industriais."
+  },
+  {
+    section: "Aplicações e Perspectivas",
+    type: "disc",
+    q: "Quais são as tendências futuras de integração do Windows mencionadas no estudo?",
+    model: "A tendência é a integração com nuvem, inteligência artificial avançada, criptografia e sincronização entre dispositivos móveis e computadores.",
+    keywords: ["nuvem", "inteligência artificial", "criptografia", "sincronização", "dispositivos móveis"]
+  },
+  {
+    section: "Aplicações e Perspectivas",
+    type: "disc",
+    q: "Qual é a função do Windows Update e por que ele é considerado uma prática essencial de segurança?",
+    model: "O Windows Update é o serviço oficial que distribui correções de segurança, drivers e novos recursos. Manter o sistema atualizado é prática essencial de segurança digital.",
+    keywords: ["correções de segurança", "drivers", "novos recursos", "atualizado", "segurança digital"]
+  }
+];
+
+/* =========================================================
+   COMPARAÇÃO DE SIMILARIDADE PARA RESPOSTAS DISCURSIVAS
+   ========================================================= */
+function normalize(str){
+  return str
+    .toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "") // remove acentos
+    .replace(/[^\w\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function tokenize(str){
+  return normalize(str).split(" ").filter(w => w.length > 2);
+}
+
+// similaridade de Jaccard entre conjuntos de tokens (resposta do usuário x modelo)
+function jaccardSimilarity(a, b){
+  const setA = new Set(tokenize(a));
+  const setB = new Set(tokenize(b));
+  if (setA.size === 0 || setB.size === 0) return 0;
+  let intersection = 0;
+  setA.forEach(tok => { if (setB.has(tok)) intersection++; });
+  const union = new Set([...setA, ...setB]).size;
+  return intersection / union;
+}
+
+// pontuação extra por presença de palavras-chave essenciais
+function keywordScore(userText, keywords){
+  const norm = normalize(userText);
+  let hits = 0;
+  keywords.forEach(kw => {
+    if (norm.includes(normalize(kw))) hits++;
+  });
+  return hits / keywords.length;
+}
+
+function evaluateDiscursive(userText, question){
+  if (!userText || userText.trim().length < 3){
+    return { verdict: "bad", score: 0, msg: "Resposta vazia ou muito curta." };
+  }
+  const jac = jaccardSimilarity(userText, question.model);
+  const kw = keywordScore(userText, question.keywords);
+  // combinação: prioriza palavras-chave, mas considera similaridade geral
+  const combined = (kw * 0.65) + (jac * 0.35);
+
+  let verdict;
+  if (combined >= 0.45) verdict = "ok";
+  else if (combined >= 0.22) verdict = "partial";
+  else verdict = "bad";
+
+  return { verdict, score: combined };
+}
+
+/* =========================================================
+   RENDERIZAÇÃO
+   ========================================================= */
+const container = document.getElementById("quizContainer");
+const state = QUESTIONS.map(() => ({ answered: false, correct: false }));
+
+function buildQuestion(q, index){
+  const card = document.createElement("div");
+  card.className = "card";
+  card.id = `card-${index}`;
+
+  const head = document.createElement("div");
+  head.className = "qhead";
+
+  const num = document.createElement("div");
+  num.className = "qnum";
+  num.textContent = index + 1;
+
+  const right = document.createElement("div");
+  const tag = document.createElement("span");
+  tag.className = `qtype ${q.type === "obj" ? "obj" : "disc"}`;
+  tag.textContent = q.type === "obj" ? "Objetiva" : "Discursiva";
+
+  const text = document.createElement("p");
+  text.className = "qtext";
+  text.textContent = q.q;
+
+  right.appendChild(tag);
+  right.appendChild(text);
+  head.appendChild(num);
+  head.appendChild(right);
+  card.appendChild(head);
+
+  if (q.type === "obj"){
+    const optsWrap = document.createElement("div");
+    optsWrap.className = "options";
+
+    q.options.forEach((opt, i) => {
+      const label = document.createElement("label");
+      label.className = "opt";
+      label.id = `opt-${index}-${i}`;
+
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = `q${index}`;
+      input.value = i;
+
+      const span = document.createElement("span");
+      span.textContent = opt;
+
+      label.appendChild(input);
+      label.appendChild(span);
+      optsWrap.appendChild(label);
+
+      input.addEventListener("change", () => handleObjAnswer(index, i));
+    });
+
+    card.appendChild(optsWrap);
+
+    const badge = document.createElement("div");
+    badge.className = "badge-result";
+    badge.id = `badge-${index}`;
+    card.appendChild(badge);
+
+  } else {
+    const discWrap = document.createElement("div");
+    discWrap.className = "disc-wrap";
+
+    const hint = document.createElement("div");
+    hint.className = "hint";
+    hint.textContent = "Escreva com suas palavras. A correção considera o sentido, não o texto exato.";
+
+    const textarea = document.createElement("textarea");
+    textarea.className = "discinput";
+    textarea.id = `disc-${index}`;
+    textarea.placeholder = "Digite sua resposta aqui...";
+
+    const btn = document.createElement("button");
+    btn.className = "check-btn";
+    btn.textContent = "Verificar resposta";
+    btn.id = `check-${index}`;
+    btn.addEventListener("click", () => handleDiscAnswer(index));
+
+    const feedback = document.createElement("div");
+    feedback.className = "feedback";
+    feedback.id = "feedback-" + index;
+
+    discWrap.appendChild(hint);
+    discWrap.appendChild(textarea);
+    discWrap.appendChild(btn);
+    discWrap.appendChild(feedback);
+    card.appendChild(discWrap);
+  }
+
+  return card;
+}
+
+function renderAll(){
+  let currentSection = null;
+  QUESTIONS.forEach((q, i) => {
+    if (q.section !== currentSection){
+      currentSection = q.section;
+      const tag = document.createElement("div");
+      tag.className = "section-tag";
+      tag.textContent = currentSection;
+      container.appendChild(tag);
+    }
+    container.appendChild(buildQuestion(q, i));
+  });
+  document.getElementById("totalCount").textContent = QUESTIONS.length;
+  updateStatus();
+}
+
+/* ---------- handlers ---------- */
+function handleObjAnswer(index, chosen){
+  if (state[index].answered) return;
+  const q = QUESTIONS[index];
+  state[index].answered = true;
+  state[index].correct = (chosen === q.correct);
+
+  // desabilita todas as opções e estiliza
+  q.options.forEach((opt, i) => {
+    const label = document.getElementById(`opt-${index}-${i}`);
+    label.classList.add("disabled");
+    const input = label.querySelector("input");
+    input.disabled = true;
+    if (i === q.correct) label.classList.add("correct");
+    if (i === chosen && i !== q.correct) label.classList.add("wrong");
+  });
+
+  const badge = document.getElementById(`badge-${index}`);
+  badge.classList.add("show");
+  if (state[index].correct){
+    badge.classList.add("right");
+    badge.textContent = "✓ Correto! " + q.explain;
+  } else {
+    badge.classList.add("wrong");
+    badge.textContent = "✗ Incorreto. " + q.explain;
+  }
+
+  updateStatus();
+}
+
+function handleDiscAnswer(index){
+  const q = QUESTIONS[index];
+  if (state[index].answered) return;
+
+  const textarea = document.getElementById(`disc-${index}`);
+  const userText = textarea.value;
+  const result = evaluateDiscursive(userText, q);
+
+  state[index].answered = true;
+  state[index].correct = (result.verdict === "ok"); // só "ok" conta como acerto pleno
+  // "partial" conta como meio-acerto na pontuação, mas não no contador de "corretas"
+
+  textarea.disabled = true;
+  document.getElementById(`check-${index}`).disabled = true;
+
+  const fb = document.getElementById(`feedback-${index}`);
+  fb.classList.add("show");
+
+  if (result.verdict === "ok"){
+    fb.classList.add("ok");
+    fb.innerHTML = `<b>✓ Resposta correta (ou muito próxima da esperada)</b>Sua resposta cobre os pontos principais esperados para esta questão.<div class="modelo">Resposta-modelo: ${q.model}</div>`;
+  } else if (result.verdict === "partial"){
+    fb.classList.add("partial");
+    fb.innerHTML = `<b>⚠ Resposta parcialmente correta</b>Você acertou parte do conceito, mas faltaram elementos importantes.<div class="modelo">Resposta-modelo: ${q.model}</div>`;
+  } else {
+    fb.classList.add("bad");
+    fb.innerHTML = `<b>✗ Resposta incorreta ou incompleta</b>Sua resposta não cobriu os pontos essenciais esperados.<div class="modelo">Resposta-modelo: ${q.model}</div>`;
+  }
+
+  // marca parcial com meia pontuação para o score (mas não para "corretas")
+  state[index].partial = (result.verdict === "partial");
+
+  updateStatus();
+}
+
+/* ---------- status / score ---------- */
+function updateStatus(){
+  const answeredCount = state.filter(s => s.answered).length;
+  const correctCount = state.filter(s => s.correct).length;
+  const partialCount = state.filter(s => s.partial && !s.correct).length;
+
+  document.getElementById("progressCount").textContent = answeredCount;
+  const pct = answeredCount === 0 ? 0 :
+    Math.round(((correctCount + partialCount * 0.5) / answeredCount) * 100);
+
+  document.getElementById("scoreValue").textContent = pct + "%";
+  document.getElementById("correctCount").textContent = correctCount;
+  document.getElementById("progressFill").style.width =
+    (answeredCount / QUESTIONS.length * 100) + "%";
+}
+
+/* ---------- finalizar ---------- */
+document.getElementById("finishBtn").addEventListener("click", () => {
+  const answeredCount = state.filter(s => s.answered).length;
+  if (answeredCount < QUESTIONS.length){
+    const ok = confirm(`Você respondeu ${answeredCount} de ${QUESTIONS.length} questões. Deseja finalizar mesmo assim?`);
+    if (!ok) return;
+  }
+  showFinal();
+});
+
+function showFinal(){
+  const correctCount = state.filter(s => s.correct).length;
+  const partialCount = state.filter(s => s.partial && !s.correct).length;
+  const answeredCount = state.filter(s => s.answered).length;
+  const total = QUESTIONS.length;
+  const weighted = correctCount + partialCount * 0.5;
+  const pct = Math.round((weighted / total) * 100);
+
+  document.getElementById("finalScore").textContent = pct + "%";
+  document.getElementById("finalDetail").textContent =
+    `${correctCount} corretas, ${partialCount} parciais, de ${total} questões (${answeredCount} respondidas)`;
+
+  setTimeout(() => {
+    document.getElementById("finalBarFill").style.width = pct + "%";
+  }, 100);
+
+  let msg;
+  if (pct >= 85) msg = "Excelente domínio do conteúdo sobre Windows! 🏆";
+  else if (pct >= 65) msg = "Bom resultado — revise os pontos que faltaram para fixar o conteúdo.";
+  else if (pct >= 40) msg = "Resultado razoável. Vale revisar histórico, arquitetura e segurança com calma.";
+  else msg = "Releia o material e tente novamente — a prática leva à fixação do conteúdo.";
+
+  document.getElementById("finalMessage").textContent = msg;
+
+  const panel = document.getElementById("finalPanel");
+  panel.classList.add("show");
+  panel.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+document.getElementById("restartBtn").addEventListener("click", () => {
+  location.reload();
+});
+
+renderAll();
+</script>
+</body>
+</html>
